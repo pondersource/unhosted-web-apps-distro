@@ -9,7 +9,7 @@ const appId = 'unhosted_web_apps';
 const target = join(output, appId);
 await mkdir(output, { recursive: true });
 await mkdir(target);
-for (const path of ['appinfo', 'lib', 'templates', 'css', 'README.md', 'COPYING']) {
+for (const path of ['appinfo', 'lib', 'templates', 'css', 'README.md', 'COPYING', 'LICENSING.md', 'licenses']) {
   await cp(new URL(path, root), join(target, path), { recursive: true });
 }
 

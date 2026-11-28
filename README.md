@@ -2,6 +2,10 @@
 
 A Nextcloud launcher that runs Ponder Source web apps in sandboxed frames and stores their data with the current Nextcloud account.
 
+## Licensing
+
+The [redistribution inventory](LICENSING.md) lists the terms, source revisions and outstanding permissions for all bundled apps. The archive includes the inventory and the license texts and notices.
+
 ## Prototype
 
 The package contains all thirteen pinned app bundles. Shared storage works via the launcher bridge. Sharesome uses Nextcloud public file links. Inspektor navigates Nextcloud Files metadata. Inbox RS can attach files picked from Nextcloud. Data made in the Atomic catalog apps lives in Atomic and is independent of this installation.
