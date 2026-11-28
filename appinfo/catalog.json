@@ -1,0 +1,106 @@
+[
+  {
+    "id": "litewrite",
+    "name": "Litewrite",
+    "version": "0.1.1",
+    "integrity": "sha384-yzJxERnpbjNu82mfh1/8VtzdwbhRWaFHgkUAuUdqw2QcEdHFI0qcX2KhbyiackCx",
+    "source": "https://litewrite.pondersource.com/atomic/litewrite-0.1.1.js",
+    "enabled": true
+  },
+  {
+    "id": "todonna",
+    "name": "Todonna",
+    "version": "0.1.0",
+    "integrity": "sha384-JStnL/4UAhmCGjmbW5LgaLlFS4gmnGT3IoVHIeKjxEhSZCiBMQiMacOc1QZjAJJg",
+    "source": "https://raw.githubusercontent.com/pondersource/todonna/2326c60da93694178bb5eb2c3e14500c2018061c/atomic/todonna-0.1.0.js",
+    "enabled": true
+  },
+  {
+    "id": "webmarks",
+    "name": "Webmarks",
+    "version": "0.1.0",
+    "integrity": "sha384-U5NNkoPeluVn3MIf9lwdCOlHjjVYaHzw6gf/h19P6zlR4MIU3oqrYVjSJMW3WvZS",
+    "source": "https://webmarks.pondersource.com/atomic/webmarks-0.1.0.js",
+    "enabled": true
+  },
+  {
+    "id": "sharesome",
+    "name": "Sharesome",
+    "version": "0.1.0",
+    "integrity": "sha384-fPnJMZe0ZZcMNlRx81nLoa5wu22CnRHFjD62Nk6ytYQsvAatF8AFwgt88OEWEIZM",
+    "source": "https://sharesome.pondersource.com/atomic/sharesome-0.1.0.js",
+    "enabled": true
+  },
+  {
+    "id": "umai",
+    "name": "Umai",
+    "version": "0.1.0",
+    "integrity": "sha384-wIuR8grtdYLSW/hX+AmDSp1YQLEOXnvh7AVDD45tC7LR34Gw/i8Cf8xsnOPn0XWO",
+    "source": "https://umai.pondersource.com/atomic/umai-0.1.0.js",
+    "enabled": true
+  },
+  {
+    "id": "inspektor",
+    "name": "Inspektor",
+    "version": "0.1.0",
+    "integrity": "sha384-xNqMjrCc/9Pu9yT7PCYXPfUxCWIJhZMgyQnEEtdKmuZvT+pSy+iKk7NeyKvNwmyr",
+    "source": "https://inspektor.pondersource.com/atomic/inspektor-0.1.0.js",
+    "enabled": true
+  },
+  {
+    "id": "media-kraken",
+    "name": "Media Kraken",
+    "version": "0.1.0",
+    "integrity": "sha384-xQCSkBhViLiUjdJYb0xhrCYWwIb1R/a8bZNQb8orHHG0kWeN9wRhz/y+AxV5AN4R",
+    "source": "https://media-kraken.pondersource.com/atomic/media-kraken-0.1.0.js",
+    "enabled": true
+  },
+  {
+    "id": "focus",
+    "name": "Focus",
+    "version": "0.1.0",
+    "integrity": "sha384-QO193AeZfL6pkWMmBodrk84c5PoHY2ogGcL/M0ZNnRNNBwwj0waWfpPRfBKT23ta",
+    "source": "https://focus.pondersource.com/atomic/focus-0.1.0.js",
+    "enabled": true
+  },
+  {
+    "id": "inbox-rs",
+    "name": "Inbox RS",
+    "version": "0.1.0",
+    "integrity": "sha384-TRuLu4c1y7je3BlJ1QW5RaM7Cc6OTBUEkbyfZgxBNlnznTvKRa4VCEzkVXwLBIOL",
+    "source": "https://inbox-rs.pondersource.com/atomic/inbox-rs-0.1.0.js",
+    "enabled": true
+  },
+  {
+    "id": "hyperdraft",
+    "name": "Hyperdraft",
+    "version": "0.1.0",
+    "integrity": "sha384-BakDMg231F3BKOql0S7LyFf1Oog9uoj496FshxkHbInQY55YVlzYWMadcS0mzpIR",
+    "source": "https://hyperdraft.pondersource.com/atomic/hyperdraft-0.1.0.js",
+    "enabled": true
+  },
+  {
+    "id": "savr",
+    "name": "Savr",
+    "version": "0.1.0",
+    "integrity": "sha384-KEfRiwRqVSRBeGK1ZupETAQOg0swo7G/7H+8U4eOsGToQ4l0HJNtJlRx7m1fh3XZ",
+    "source": "https://savr.pondersource.com/atomic/savr-0.1.0.js",
+    "enabled": true
+  },
+  {
+    "id": "marco",
+    "name": "Marco",
+    "version": "0.1.0",
+    "integrity": "sha384-Y4RtK/b0O9t+kaCCfjHRp09uw0kQ6/yEbhPkVS9yBDFlTSxD88I/p/5Sj34Ha3QB",
+    "source": "https://marco.pondersource.com/atomic/marco-0.1.0.js",
+    "enabled": true
+  },
+  {
+    "id": "solid-memo",
+    "name": "Solid Memo",
+    "version": "0.1.0",
+    "integrity": "sha384-vraMYo0MbHYwilf15iQuFBdk4j970ygy8f2LKEkJJAat74mTLUUoQJFVcZzvez9+",
+    "source": "https://raw.githubusercontent.com/pondersource/solid-memo/8307f53dd394dfc64e1a3eaa8f790f44f3e3bc2f/atomic/solid-memo-0.1.0.js",
+    "enabled": true
+  }
+]

@@ -1,0 +1,45 @@
+name: Nextcloud integration
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  nextcloud:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/package.mjs
+      - name: Boot Nextcloud
+        run: |
+          docker run -d --name nextcloud -p 8080:80 \
+            -e SQLITE_DATABASE=nextcloud -e NEXTCLOUD_ADMIN_USER=admin \
+            -e NEXTCLOUD_ADMIN_PASSWORD=local-nextcloud-test \
+            -e NEXTCLOUD_TRUSTED_DOMAINS=127.0.0.1 nextcloud:33-apache
+          for retry in {1..60}; do
+            if curl -fsS http://127.0.0.1:8080/status.php | grep -q '"installed":true'; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8080/status.php | grep '"installed":true'
+          docker cp dist/unhosted_web_apps nextcloud:/var/www/html/custom_apps/unhosted_web_apps
+          docker exec nextcloud chown -R www-data:www-data /var/www/html/custom_apps/unhosted_web_apps
+          docker exec nextcloud sh -c 'find custom_apps/unhosted_web_apps -name "*.php" -exec php -l {} \;'
+          docker exec -u www-data nextcloud php occ app:enable unhosted_web_apps
+          docker exec -u www-data -e OC_PASS=local-nextcloud-user nextcloud php occ user:add --password-from-env alice
+          docker exec -u www-data -e OC_PASS=local-nextcloud-user nextcloud php occ user:add --password-from-env bob
+      - run: npm install --no-save @playwright/test@1.61.1
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - if: failure()
+        run: |
+          docker logs --tail 100 nextcloud
+          docker exec nextcloud tail -60 /var/www/html/data/nextcloud.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nextcloud-prototype
+          path: |
+            dist/*.tar.gz
+            test-results/
