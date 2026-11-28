@@ -27,6 +27,7 @@ jobs:
           docker exec nextcloud chown -R www-data:www-data /var/www/html/custom_apps/unhosted_web_apps
           docker exec nextcloud sh -c 'find custom_apps/unhosted_web_apps -name "*.php" -exec php -l {} \;'
           docker exec -u www-data nextcloud php occ app:enable unhosted_web_apps
+          docker exec -u www-data nextcloud php occ app:disable firstrunwizard
           docker exec -u www-data -e OC_PASS=local-nextcloud-user nextcloud php occ user:add --password-from-env alice
           docker exec -u www-data -e OC_PASS=local-nextcloud-user nextcloud php occ user:add --password-from-env bob
       - run: npm install --no-save @playwright/test@1.61.1
