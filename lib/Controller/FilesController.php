@@ -40,7 +40,7 @@ final class FilesController extends Controller {
         }
         $uid = $user->getUID();
         $root = $this->rootFolder->getUserFolder($uid);
-        $node = $id === null ? $root : ($root->getById($id)[0] ?? null);
+        $node = $id === null || $id === $root->getId() ? $root : ($root->getById($id)[0] ?? null);
         if ($node === null) {
             return new JSONResponse(['error' => 'The file or folder could not be found.'], Http::STATUS_NOT_FOUND);
         }
@@ -84,7 +84,10 @@ final class FilesController extends Controller {
                 $this->shares->getSharesBy($uid, IShare::TYPE_LINK, $node, false, -1, 0, false),
                 static fn (IShare $share): bool => $share->getLabel() === self::SHARE_LABEL,
             );
-            $link = current($links);
+            $now = new \DateTime();
+            $valid = array_filter($links, static fn (IShare $share): bool =>
+                $share->getExpirationDate() === null || $share->getExpirationDate() > $now);
+            $link = current($valid);
             if ($operation === 'share-create' && !$link) {
                 $requested = $this->shares->newShare();
                 $requested->setNode($node);
@@ -99,7 +102,7 @@ final class FilesController extends Controller {
                 }
                 $link = null;
             }
-            if ($link && ($link->getExpirationDate() === null || $link->getExpirationDate() > new \DateTime())) {
+            if ($link) {
                 $data['publicUrl'] = $this->urls->linkToRouteAbsolute('files_sharing.share.showShare', ['token' => $link->getToken()]);
             }
         } catch (\Exception $error) {
@@ -115,7 +118,7 @@ final class FilesController extends Controller {
             'parent' => $parent,
             'name' => $node->getName(),
             'folder' => $node instanceof Folder,
-            'mime' => $node->getMimetype(),
+            'mime' => $node instanceof File ? $node->getMimetype() : 'httpd/unix-directory',
             'modified' => $node->getMTime(),
             'size' => $node->getSize(),
         ];

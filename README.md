@@ -14,4 +14,6 @@ Copy `dist/unhosted_web_apps` into your test server's custom apps directory, ena
 
 Each sandbox has a private message channel with the launcher. The storage controller accepts requests under Nextcloud's authenticated session and CSRF validation. It keeps rows in application data by user and app. This prototype requires an HTTPS Nextcloud instance for browser integrity checks and proper session handling.
 
-Before App Store distribution, verify the supported Nextcloud versions on real instances, review the upstream bundle licenses and notices, review file and public link behavior, and sign the release archive with the Nextcloud App Store certificate.
+Before App Store distribution, verify the supported Nextcloud versions on real instances, complete the upstream license and attribution review, then sign the release archive with the Nextcloud App Store certificate.
+
+Hyperdraft’s upstream repository declares the Hippocratic License 2.1. Confirm the licensing of the packaged Atomic implementation and its assets for App Store distribution before publishing the suite.
