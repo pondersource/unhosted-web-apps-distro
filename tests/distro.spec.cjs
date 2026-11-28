@@ -7,7 +7,7 @@ async function signIn(page, user) {
   await page.goto(base + '/index.php/login');
   await page.locator('#user').fill(user);
   await page.locator('#password').fill('local-nextcloud-user');
-  await page.locator('#submit-form').click();
+  await page.locator('[data-login-form-submit]').click();
   await expect(page.locator('#user')).toHaveCount(0, { timeout: 30_000 });
   await page.goto(launcher);
 }
