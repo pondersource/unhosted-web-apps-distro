@@ -4,10 +4,15 @@ const base = 'http://127.0.0.1:8080';
 const launcher = base + '/index.php/apps/unhosted_web_apps/';
 
 async function signIn(page, user) {
+  page.setDefaultTimeout(8_000);
+  page.on('pageerror', error => console.error(error));
+  page.on('console', message => {
+    if (message.type() === 'error') console.error(message.text());
+  });
   await page.goto(base + '/index.php/login');
   await page.locator('#user').fill(user);
   await page.locator('#password').fill('local-nextcloud-user');
-  await page.locator('[data-login-form-submit]').click();
+  await page.locator('#password').press('Enter');
   await expect(page.locator('#user')).toHaveCount(0, { timeout: 30_000 });
   await page.goto(launcher);
 }
