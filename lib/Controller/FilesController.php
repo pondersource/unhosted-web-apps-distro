@@ -67,7 +67,9 @@ final class FilesController extends Controller {
                 $file = $node->newFile($name, $stream);
                 return new JSONResponse(['result' => $this->describe($file, $node->getId())]);
             } finally {
-                fclose($stream);
+                if (is_resource($stream)) {
+                    fclose($stream);
+                }
             }
         }
 
