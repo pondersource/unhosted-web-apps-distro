@@ -1,0 +1,47 @@
+name: Sign Nextcloud release
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the release archive
+        run: node scripts/package.mjs
+      - name: Sign the archive
+        env:
+          NEXTCLOUD_SIGNING_PRIVATE_KEY: ${{ secrets.NEXTCLOUD_SIGNING_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          test -n "$NEXTCLOUD_SIGNING_PRIVATE_KEY"
+          printf '%s\n' "$NEXTCLOUD_SIGNING_PRIVATE_KEY" > "$key"
+          curl --fail --silent --show-error \
+            https://raw.githubusercontent.com/nextcloud/app-certificate-requests/master/unhosted_web_apps/unhosted_web_apps.crt \
+            -o dist/unhosted_web_apps.crt
+          openssl x509 -in dist/unhosted_web_apps.crt -noout -checkend 0
+          openssl x509 -in dist/unhosted_web_apps.crt -noout -pubkey > dist/signing-public.pem
+          archives=(dist/unhosted_web_apps-*.tar.gz)
+          test "${#archives[@]}" -eq 1
+          archive="${archives[0]}"
+          openssl dgst -sha512 -sign "$key" -out dist/signature.bin "$archive"
+          openssl dgst -sha512 -verify dist/signing-public.pem -signature dist/signature.bin "$archive"
+          openssl base64 -A -in dist/signature.bin -out "$archive.signature"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-nextcloud-release
+          path: |
+            dist/*.tar.gz
+            dist/*.tar.gz.signature
+            dist/unhosted_web_apps.crt
+          if-no-files-found: error
