@@ -23,11 +23,12 @@ async function open(page, name) {
   return page.frameLocator('iframe[title="' + name + '"]');
 }
 
-test('all 13 bundled apps open, and notes stay with the signed-in user', async ({ page, browser }) => {
+test('all 12 bundled apps open, and notes stay with the signed-in user', async ({ page, browser }) => {
   test.setTimeout(120_000);
   await signIn(page, 'alice');
   const apps = await page.locator('button[data-app-id]').allTextContents();
-  expect(apps).toHaveLength(13);
+  expect(apps).toHaveLength(12);
+  expect(apps.map(name => name.trim())).not.toContain('Todonna');
   for (const name of apps) {
     const app = await open(page, name.trim());
     await expect(app.locator('#root > *').first()).toBeAttached();

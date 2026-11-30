@@ -8,14 +8,6 @@
     "enabled": true
   },
   {
-    "id": "todonna",
-    "name": "Todonna",
-    "version": "0.1.0",
-    "integrity": "sha384-JStnL/4UAhmCGjmbW5LgaLlFS4gmnGT3IoVHIeKjxEhSZCiBMQiMacOc1QZjAJJg",
-    "source": "https://raw.githubusercontent.com/pondersource/todonna/2326c60da93694178bb5eb2c3e14500c2018061c/atomic/todonna-0.1.0.js",
-    "enabled": true
-  },
-  {
     "id": "webmarks",
     "name": "Webmarks",
     "version": "0.1.0",

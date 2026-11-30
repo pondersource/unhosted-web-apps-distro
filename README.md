@@ -8,7 +8,7 @@ The [redistribution inventory](LICENSING.md) lists the terms, source revisions a
 
 ## Prototype
 
-The package contains all thirteen pinned app bundles. Shared storage works via the launcher bridge. Sharesome uses Nextcloud public file links. Inspektor navigates Nextcloud Files metadata. Inbox RS can attach files picked from Nextcloud. Data made in the Atomic catalog apps lives in Atomic and is independent of this installation.
+The package contains twelve pinned app bundles. Todonna is pending confirmation of its redistribution terms. Shared storage works via the launcher bridge. Sharesome uses Nextcloud public file links. Inspektor navigates Nextcloud Files metadata. Inbox RS can attach files picked from Nextcloud. Data made in the Atomic catalog apps lives in Atomic and is independent of this installation.
 
 ## Build and install on a test instance
 
