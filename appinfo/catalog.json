@@ -64,14 +64,6 @@
     "enabled": true
   },
   {
-    "id": "hyperdraft",
-    "name": "Hyperdraft",
-    "version": "0.1.0",
-    "integrity": "sha384-BakDMg231F3BKOql0S7LyFf1Oog9uoj496FshxkHbInQY55YVlzYWMadcS0mzpIR",
-    "source": "https://hyperdraft.pondersource.com/atomic/hyperdraft-0.1.0.js",
-    "enabled": true
-  },
-  {
     "id": "savr",
     "name": "Savr",
     "version": "0.1.0",

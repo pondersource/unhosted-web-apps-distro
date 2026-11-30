@@ -8,7 +8,7 @@ The [redistribution inventory](LICENSING.md) lists the terms, source revisions a
 
 ## Prototype
 
-The package contains twelve pinned app bundles. Todonna is pending confirmation of its redistribution terms. Shared storage works via the launcher bridge. Sharesome uses Nextcloud public file links. Inspektor navigates Nextcloud Files metadata. Inbox RS can attach files picked from Nextcloud. Data made in the Atomic catalog apps lives in Atomic and is independent of this installation.
+The package contains eleven pinned app bundles. Todonna awaits confirmation of its redistribution terms. Hyperdraft remains available independently on Ponder Source and Atomic. Shared storage works via the launcher bridge. Sharesome uses Nextcloud public file links. Inspektor navigates Nextcloud Files metadata. Inbox RS can attach files picked from Nextcloud. Data made in the Atomic catalog apps lives in Atomic and is independent of this installation.
 
 ## Build and install on a test instance
 
@@ -19,5 +19,3 @@ Copy `dist/unhosted_web_apps` into your test server's custom apps directory, ena
 Each sandbox has a private message channel with the launcher. The storage controller accepts requests under Nextcloud's authenticated session and CSRF validation. It keeps rows in application data by user and app. This prototype requires an HTTPS Nextcloud instance for browser integrity checks and proper session handling.
 
 Before App Store distribution, verify the supported Nextcloud versions on real instances, complete the upstream license and attribution review, then sign the release archive with the Nextcloud App Store certificate.
-
-The Hyperdraft fork retains upstream’s modified Hippocratic License 2.1. See the [licensing inventory](LICENSING.md) for its App Store status.
