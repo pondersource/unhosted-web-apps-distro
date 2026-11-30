@@ -20,4 +20,4 @@ Each sandbox has a private message channel with the launcher. The storage contro
 
 Before App Store distribution, verify the supported Nextcloud versions on real instances, complete the upstream license and attribution review, then sign the release archive with the Nextcloud App Store certificate.
 
-Hyperdraft’s upstream repository declares the Hippocratic License 2.1. Confirm the licensing of the packaged Atomic implementation and its assets for App Store distribution before publishing the suite.
+The Hyperdraft fork retains upstream’s modified Hippocratic License 2.1. See the [licensing inventory](LICENSING.md) for its App Store status.
