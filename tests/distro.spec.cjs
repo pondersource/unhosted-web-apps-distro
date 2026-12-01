@@ -104,7 +104,7 @@ test('Focus preserves tasks from the previous bundle', async ({ page }) => {
         props: {
           [core + 'name']: name,
           [core + 'description']: 'focus-task/v1:' + JSON.stringify({
-            workspace: 'Personal', list: 'Inbox', due: '', notes: 'Saved with the old bundle.', done: false,
+            workspace: 'Personal', list: 'Editorial', due: '', notes: 'Saved with the old bundle.', done: false,
           }),
         },
       }),
@@ -114,10 +114,21 @@ test('Focus preserves tasks from the previous bundle', async ({ page }) => {
   expect(seeded).toBe(true);
 
   const focus = await open(page, 'Focus');
-  await expect(focus.getByRole('checkbox', { name: taskName })).toBeVisible();
+  async function openMigratedList() {
+    const showLists = focus.getByRole('button', { name: 'Show lists', exact: true });
+    const list = focus.getByText('Editorial', { exact: true });
+    await expect(showLists.or(list).first()).toBeVisible();
+    if (await showLists.isVisible()) await showLists.click();
+    await focus.locator('nav').getByText('Editorial', { exact: true }).click();
+  }
+
+  await openMigratedList();
+  const task = focus.getByRole('checkbox', { name: taskName });
+  await expect(task).toBeVisible();
   await page.reload();
   await open(page, 'Focus');
-  await expect(focus.getByRole('checkbox', { name: taskName })).toHaveCount(1);
+  await openMigratedList();
+  await expect(task).toHaveCount(1);
 });
 
 test('Sharesome requires confirmation, then a public link can be opened and revoked', async ({ page, browser }) => {
