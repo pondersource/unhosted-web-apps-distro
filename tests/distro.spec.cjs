@@ -115,11 +115,10 @@ test('Focus preserves tasks from the previous bundle', async ({ page }) => {
 
   const focus = await open(page, 'Focus');
   async function openMigratedList() {
-    const showLists = focus.getByRole('button', { name: 'Show lists', exact: true });
-    const list = focus.getByText('Editorial', { exact: true });
-    await expect(showLists.or(list).first()).toBeVisible();
-    if (await showLists.isVisible()) await showLists.click();
-    await focus.locator('nav').getByText('Editorial', { exact: true }).click();
+    const toggleLists = focus.getByRole('button', { name: /^(Show|Hide) lists$/ });
+    await expect(toggleLists).toBeVisible();
+    if (await toggleLists.getAttribute('aria-label') === 'Show lists') await toggleLists.click();
+    await focus.getByRole('link', { name: 'Editorial', exact: true }).click();
   }
 
   await openMigratedList();
