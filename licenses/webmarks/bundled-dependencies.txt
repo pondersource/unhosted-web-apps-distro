@@ -1,0 +1,10 @@
+chunk.808.7cf516e5024bad75c786.js.LICENSE.txt
+
+/*!
+	 * Determine if an object is a Buffer
+	 *
+	 * @author   Feross Aboukhadijeh <https://feross.org>
+	 * @license  MIT
+	 */
+
+/*! For license information please see remotestorage-all.js.LICENSE.txt */
