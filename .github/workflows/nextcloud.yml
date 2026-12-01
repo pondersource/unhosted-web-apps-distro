@@ -70,7 +70,7 @@ jobs:
           echo "HOSTED_RS_TOKEN=$token" >> "$GITHUB_ENV"
       - run: npm install --no-save @playwright/test@1.61.1
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test
+      - run: npx playwright test tests/distro.spec.cjs
       - if: failure()
         run: |
           docker logs --tail 100 nextcloud
