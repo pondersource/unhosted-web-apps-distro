@@ -155,65 +155,87 @@ test('Webmarks saves through Nextcloud and shows the destination before opening 
   await expect(dialog).toHaveCount(0);
 });
 
-test('embedded Webmarks and a remoteStorage client use the same bookmarks', async ({ page, browser, request }) => {
-  test.skip(!process.env.HOSTED_RS_TOKEN, 'Requires the hosted storage trial.');
+test('Webmarks keeps earlier launcher bookmarks and stores ordinary Nextcloud files', async ({ page, browser, request }) => {
   test.setTimeout(120_000);
-  const dav = base + '/remote.php/dav/files/alice/remoteStorage/bookmarks/archive/';
-  const headers = { Authorization: 'Bearer ' + process.env.HOSTED_RS_TOKEN };
+  const files = base + '/remote.php/dav/files/alice/';
+  const dav = files + 'remoteStorage/bookmarks/archive/';
+  const headers = { Authorization: 'Basic ' + Buffer.from('alice:local-nextcloud-user').toString('base64') };
   const id = url => createHash('md5').update(url).digest('hex');
   const context = 'http://remotestorage.io/spec/modules/bookmarks/archive-bookmark';
   await signIn(page, 'alice');
+
+  const title = 'Bookmark from the earlier launcher';
+  const url = 'https://example.org/older-launcher';
+  const existingUrl = 'https://example.org/existing-remote-storage';
+  const existingTitle = 'Existing Nextcloud bookmark file';
+  const seeded = await page.evaluate(async rows => {
+    const core = 'https://atomicdata.dev/properties/';
+    for (const [url, title] of rows) {
+      const response = await fetch(OC.generateUrl('/apps/unhosted_web_apps/storage/webmarks'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', requesttoken: OC.requestToken },
+        body: JSON.stringify({
+          operation: 'create',
+          props: {
+            [core + 'name']: title,
+            [core + 'description']: 'webmarks-bookmark/v1:' + JSON.stringify({
+              url, description: 'Earlier launcher data', tags: ['reading'], createdAt: '2026-11-30T12:00:00Z',
+            }),
+          },
+        }),
+      });
+      if (!response.ok) return false;
+    }
+    return true;
+  }, [[url, title], [existingUrl, 'Older title for the same URL']]);
+  expect(seeded).toBe(true);
+
+  for (const path of ['remoteStorage', 'remoteStorage/bookmarks', 'remoteStorage/bookmarks/archive']) {
+    const folder = await request.fetch(files + path, { method: 'MKCOL', headers });
+    expect([201, 405]).toContain(folder.status());
+  }
+  const existing = await request.put(dav + id(existingUrl), {
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    data: {
+      '@context': context, id: id(existingUrl), url: existingUrl, title: existingTitle,
+      createdAt: new Date().toISOString(), tags: ['existing'],
+    },
+  });
+  expect(existing.ok()).toBe(true);
+
   const webmarks = await open(page, 'Webmarks');
   await expect(page.locator('iframe[title="Webmarks"]')).toHaveAttribute('sandbox', 'allow-scripts');
   expect(await webmarks.locator('html').evaluate(() => window.origin)).toBe('null');
   await expect(webmarks.locator('#remotestorage-connect, .rs-widget')).toHaveCount(0);
-
-  const url = 'https://example.org/from-nextcloud';
-  const title = 'Saved from embedded Webmarks';
-  await webmarks.locator('#nav-new a').click();
-  await webmarks.locator('#title').fill(title);
-  await webmarks.locator('#url').fill(url);
-  await webmarks.locator('#tags').fill('reading, interoperability');
-  await webmarks.locator('#bookmark-new button[type="submit"]').click();
-  await expect(webmarks.locator('#bookmark-saved')).toBeVisible();
+  await expect(webmarks.getByRole('link', { name: title, exact: true })).toHaveAttribute('href', url);
+  await expect(webmarks.getByRole('link', { name: existingTitle, exact: true })).toHaveAttribute('href', existingUrl);
+  await expect(webmarks.getByRole('link', { name: 'Older title for the same URL' })).toHaveCount(0);
   const saved = await request.get(dav + id(url), { headers });
   expect(saved.ok()).toBe(true);
   expect(await saved.json()).toMatchObject({
-    '@context': context, id: id(url), url, title, tags: ['reading', 'interoperability'],
+    '@context': context, id: id(url), url, title, tags: ['reading'],
   });
-
-  const incomingUrl = 'https://example.org/from-remote-storage';
-  const incomingTitle = 'Saved by an external remoteStorage client';
-  const incoming = await request.put(dav + id(incomingUrl), {
-    headers: { ...headers, 'Content-Type': 'application/json' },
-    data: {
-      '@context': context, id: id(incomingUrl), url: incomingUrl, title: incomingTitle,
-      createdAt: new Date().toISOString(), tags: ['external'],
-    },
-  });
-  expect(incoming.ok()).toBe(true);
-  await page.reload();
-  await open(page, 'Webmarks');
-  const bookmark = webmarks.getByRole('link', { name: incomingTitle, exact: true });
-  await expect(bookmark).toHaveAttribute('href', incomingUrl);
-  await expect(webmarks.getByRole('link', { name: title, exact: true })).toBeVisible();
 
   const bob = await browser.newPage();
   try {
     await signIn(bob, 'bob');
     const bobWebmarks = await open(bob, 'Webmarks');
     await expect(bobWebmarks.getByRole('link', { name: title, exact: true })).toHaveCount(0);
-    await expect(bobWebmarks.getByRole('link', { name: incomingTitle, exact: true })).toHaveCount(0);
+    await expect(bobWebmarks.getByRole('link', { name: existingTitle, exact: true })).toHaveCount(0);
   } finally {
     await bob.close();
   }
 
-  const item = webmarks.locator('.bookmark').filter({ hasText: incomingTitle });
+  const item = webmarks.locator('.bookmark').filter({ hasText: title });
   await item.locator('.actions a').click();
   await webmarks.locator('#bookmark-edit .button-danger').click();
   await webmarks.getByRole('button', { name: 'Delete bookmark', exact: true }).click();
   await expect(webmarks.locator('#bookmark-saved')).toBeVisible();
-  expect((await request.get(dav + id(incomingUrl), { headers })).status()).toBe(404);
+  expect((await request.get(dav + id(url), { headers })).status()).toBe(404);
+  await page.reload();
+  await open(page, 'Webmarks');
+  await expect(webmarks.getByRole('link', { name: title, exact: true })).toHaveCount(0);
+  await expect(webmarks.getByRole('link', { name: existingTitle, exact: true })).toBeVisible();
 });
 
 test('Sharesome requires confirmation, then a public link can be opened and revoked', async ({ page, browser }) => {

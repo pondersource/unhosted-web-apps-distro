@@ -33,6 +33,32 @@ window.addEventListener('message', async function start(event) {
     });
   }
 
+  function connectRemoteStorage(RemoteStorage, modules, category) {
+    const storage = new RemoteStorage({
+      cache: false,
+      disableFeatures: ['Authorize', 'Discover', 'Dropbox', 'GoogleDrive'],
+      modules,
+    });
+    const send = async (method, path, body) => {
+      const result = await request('hosted-storage', { method, path, body });
+      if (![200, 201, 404].includes(result.statusCode) || (result.statusCode === 404 && method === 'PUT')) {
+        throw new Error('Nextcloud could not complete the storage request.');
+      }
+      return result;
+    };
+    // Install the host transport before rs.js binds the backend methods at startup.
+    Object.assign(storage.remote, {
+      connected: true,
+      userAddress: 'Nextcloud',
+      get: path => send('GET', path),
+      put: (path, body) => send('PUT', path, body),
+      delete: path => send('DELETE', path),
+      getItemURL: async () => undefined,
+    });
+    storage.access.claim(category, 'rw');
+    return storage;
+  }
+
   function resource(row) {
     if (!row) return { error: 'This item no longer exists.' };
     const props = { ...row.props, [core + 'parent']: table, [core + 'isA']: [rowClass] };
@@ -104,7 +130,7 @@ window.addEventListener('message', async function start(event) {
   if (app === 'webmarks') {
     store.ui = { openExternal: url => request('open-external', { url }) };
     store.remoteStorage = {
-      request: ({ method, path, body }) => request('hosted-storage', { method, path, body }),
+      connect: (RemoteStorage, modules) => connectRemoteStorage(RemoteStorage, modules, 'bookmarks'),
     };
   } else if (app === 'sharesome' || app === 'inbox-rs') {
     store.ui = { pickFile: () => request('pick-file') };

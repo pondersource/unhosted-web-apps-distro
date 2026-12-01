@@ -9,24 +9,29 @@ use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\Files\File;
 use OCP\Files\Folder;
+use OCP\Files\IAppData;
 use OCP\Files\IRootFolder;
 use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
-use OCP\IConfig;
 use OCP\IRequest;
 use OCP\IUserSession;
+use OCP\Lock\ILockingProvider;
+use OCP\Lock\LockedException;
 
-/** Session-authenticated storage for the experimental embedded rs.js backend. */
+/** Session-authenticated storage for the embedded rs.js backend. */
 final class HostedStorageController extends Controller {
     private const ARCHIVE = '/bookmarks/archive/';
     private const DOCUMENT = '/^[a-f0-9]{32}$/D';
     private const LIMIT = 2 * 1024 * 1024;
+    private const LEGACY_PREFIX = 'webmarks-bookmark/v1:';
+    private const IMPORT_MARKER = 'webmarks-rs-import-v1';
 
     public function __construct(
         IRequest $request,
         private IUserSession $session,
         private IRootFolder $root,
-        private IConfig $config,
+        private IAppData $appData,
+        private ILockingProvider $locks,
     ) {
         parent::__construct('unhosted_web_apps', $request);
     }
@@ -59,14 +64,10 @@ final class HostedStorageController extends Controller {
         }
 
         try {
-            $folder = $this->root->getUserFolder($user->getUID());
-            // Share the same folder layout as the optional Nextcloud remoteStorage app.
-            $storageRoot = $this->config->getAppValue('remotestorage', 'storage_root', 'remoteStorage');
-            foreach (explode('/', trim($storageRoot, '/')) as $part) {
-                $folder = $this->subfolder($folder, $part, $method === 'PUT');
-            }
-            $folder = $this->subfolder($folder, 'bookmarks', $method === 'PUT');
-            $folder = $this->subfolder($folder, 'archive', $method === 'PUT');
+            $uid = $user->getUID();
+            $home = $this->root->getUserFolder($uid);
+            $this->importLegacyBookmarks($uid, $home);
+            $folder = $this->archive($home, $method === 'PUT');
 
             if ($name === '') {
                 $items = [];
@@ -113,26 +114,85 @@ final class HostedStorageController extends Controller {
             return new JSONResponse(['statusCode' => 404]);
         } catch (NotPermittedException) {
             return new JSONResponse(['error' => 'Nextcloud could not access this bookmark.'], 403);
+        } catch (LockedException) {
+            return new JSONResponse(['error' => 'Bookmarks are being updated. Try again shortly.'], 423);
         }
     }
 
-    private function subfolder(Folder $parent, string $name, bool $create): Folder {
-        if ($name === '' || $name === '.' || $name === '..') {
-            throw new NotPermittedException();
-        }
-        if ($create && !$parent->nodeExists($name)) {
-            try {
-                return $parent->newFolder($name);
-            } catch (NotPermittedException $error) {
-                if (!$parent->nodeExists($name)) {
-                    throw $error;
+    private function archive(Folder $home, bool $create): Folder {
+        $folder = $home;
+        foreach (['remoteStorage', 'bookmarks', 'archive'] as $name) {
+            if ($create && !$folder->nodeExists($name)) {
+                try {
+                    $folder = $folder->newFolder($name);
+                    continue;
+                } catch (NotPermittedException $error) {
+                    if (!$folder->nodeExists($name)) {
+                        throw $error;
+                    }
                 }
             }
+            $node = $folder->get($name);
+            if (!$node instanceof Folder) {
+                throw new NotPermittedException();
+            }
+            $folder = $node;
         }
-        $node = $parent->get($name);
-        if (!$node instanceof Folder) {
-            throw new NotPermittedException();
+        return $folder;
+    }
+
+    private function importLegacyBookmarks(string $uid, Folder $home): void {
+        $legacyId = hash('sha256', $uid . "\0webmarks");
+        try {
+            $legacy = $this->appData->getFolder($legacyId);
+        } catch (NotFoundException) {
+            return;
         }
-        return $node;
+        if ($legacy->fileExists(self::IMPORT_MARKER)) {
+            return;
+        }
+
+        $lock = 'unhosted_web_apps/webmarks/' . $legacyId;
+        $this->locks->acquireLock($lock, ILockingProvider::LOCK_EXCLUSIVE);
+        try {
+            if ($legacy->fileExists(self::IMPORT_MARKER)) {
+                return;
+            }
+            $archive = null;
+            foreach ($legacy->getDirectoryListing() as $row) {
+                if (!preg_match(self::DOCUMENT, $row->getName())) {
+                    continue;
+                }
+                $bookmark = $this->legacyBookmark($row->getContent());
+                if ($bookmark === null) {
+                    continue;
+                }
+                $archive ??= $this->archive($home, true);
+                if (!$archive->nodeExists($bookmark['id'])) {
+                    $archive->newFile($bookmark['id'], json_encode($bookmark, JSON_THROW_ON_ERROR));
+                }
+            }
+            $legacy->newFile(self::IMPORT_MARKER, '');
+        } finally {
+            $this->locks->releaseLock($lock, ILockingProvider::LOCK_EXCLUSIVE);
+        }
+    }
+
+    private function legacyBookmark(string $row): ?array {
+        $props = json_decode($row, true);
+        $title = $props['https://atomicdata.dev/properties/name'] ?? null;
+        $raw = $props['https://atomicdata.dev/properties/description'] ?? null;
+        if (!is_string($title) || !is_string($raw) || !str_starts_with($raw, self::LEGACY_PREFIX)) {
+            return null;
+        }
+        $document = json_decode(substr($raw, strlen(self::LEGACY_PREFIX)), true);
+        $url = $document['url'] ?? null;
+        if (!is_string($url) || !preg_match('~^https?://~i', $url)) {
+            return null;
+        }
+        $document['@context'] = 'http://remotestorage.io/spec/modules/bookmarks/archive-bookmark';
+        $document['title'] = $title;
+        $document['id'] = md5($url);
+        return $document;
     }
 }

@@ -7,11 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - nextcloud: 33
-            hosted_storage: false
-          - nextcloud: 34
-            hosted_storage: true
+        nextcloud: [33, 34]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -20,26 +16,6 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/package.mjs
-      - uses: actions/checkout@v4
-        if: matrix.hosted_storage
-        with:
-          repository: pondersource/webmarks
-          ref: 48379813bfeaf5a34378c159b3621fe143988ad9
-          path: trial-webmarks
-          persist-credentials: false
-      - name: Build and verify the trial Webmarks bundle
-        if: matrix.hosted_storage
-        run: |
-          npm ci --prefix trial-webmarks
-          node trial-webmarks/scripts/build-embedded.mjs "$RUNNER_TEMP/webmarks-trial.js"
-          node tests/install-hosted-storage-trial.mjs "$RUNNER_TEMP/webmarks-trial.js"
-      - uses: actions/checkout@v4
-        if: matrix.hosted_storage
-        with:
-          repository: jonocodes/nextcloud-remotestorage
-          ref: 9df6b95520e449a1744f05dc3ae5513b328c509e # v0.3.2
-          path: trial-remotestorage
-          persist-credentials: false
       - name: Boot Nextcloud
         run: |
           docker run -d --name nextcloud -p 8080:80 \
@@ -58,16 +34,6 @@ jobs:
           docker exec -u www-data nextcloud php occ app:disable firstrunwizard
           docker exec -u www-data -e OC_PASS=local-nextcloud-user nextcloud php occ user:add --password-from-env alice
           docker exec -u www-data -e OC_PASS=local-nextcloud-user nextcloud php occ user:add --password-from-env bob
-      - name: Enable the companion remoteStorage app
-        if: matrix.hosted_storage
-        run: |
-          docker cp trial-remotestorage/. nextcloud:/var/www/html/custom_apps/remotestorage
-          docker exec nextcloud chown -R www-data:www-data /var/www/html/custom_apps/remotestorage
-          docker exec -u www-data nextcloud php occ app:enable remotestorage
-          token="$(docker exec -u www-data nextcloud php occ remotestorage:token:issue alice bookmarks:rw 'Integration trial')"
-          [[ "$token" =~ ^rs_[[:alnum:]]+$ ]]
-          echo "::add-mask::$token"
-          echo "HOSTED_RS_TOKEN=$token" >> "$GITHUB_ENV"
       - run: npm install --no-save @playwright/test@1.61.1
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test tests/distro.spec.cjs

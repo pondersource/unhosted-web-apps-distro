@@ -11,9 +11,9 @@
   {
     "id": "webmarks",
     "name": "Webmarks",
-    "version": "0.2.0",
-    "integrity": "sha384-F0m7BkAOzqEAsHW6BQg2qjCFbQcJFa5u5lOyP9xsdw1Sn8aJ5BGcGdkAd+Sd9y7J",
-    "source": "https://raw.githubusercontent.com/pondersource/webmarks/8b60effd18cae684b7d7a4ee57f312377af53c09/atomic/webmarks-0.2.0.js",
+    "version": "0.2.1",
+    "integrity": "sha384-uqn7pLw7jwzTTZ5Oy2/UX3pYkmXapmm5OzRbVb5iOuibu6PbM0mPOKtU7ouNx61h",
+    "source": "https://raw.githubusercontent.com/pondersource/webmarks/429469e01ad44d190fde2d50be404383b0462ded/atomic/webmarks-0.2.1.js",
     "enabled": true,
     "description": "Save links and find them by tag."
   },
