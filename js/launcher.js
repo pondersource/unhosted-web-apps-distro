@@ -26,6 +26,21 @@
     return data.result;
   }
 
+  async function hostedStorage(app, { method, path, body }) {
+    const response = await fetch(OC.generateUrl('/apps/' + appId + '/hosted-storage/' + app), {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        requesttoken: OC.requestToken,
+      },
+      body: JSON.stringify({ method, path, body }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Nextcloud storage is unavailable.');
+    return data;
+  }
+
   async function files(operation, id, file) {
     const body = new FormData();
     body.set('operation', operation);
@@ -149,6 +164,7 @@
   async function dispatch(app, message, allowedFiles) {
     const { operation, subject } = message;
     if (storageOperations.has(operation)) return storage(app, message);
+    if (app === 'webmarks' && operation === 'hosted-storage') return hostedStorage(app, message);
     if (app === 'webmarks' && operation === 'open-external') {
       if (typeof message.url !== 'string') throw new Error('Invalid bookmark URL.');
       const url = new URL(message.url);
