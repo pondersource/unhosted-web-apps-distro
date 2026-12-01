@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { createHash } = require('node:crypto');
 
 const base = 'http://127.0.0.1:8080';
 const launcher = base + '/index.php/apps/unhosted_web_apps/';
@@ -152,6 +153,67 @@ test('Webmarks saves through Nextcloud and shows the destination before opening 
   await expect(dialog.getByRole('link', { name: url })).toHaveAttribute('target', '_blank');
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(dialog).toHaveCount(0);
+});
+
+test('embedded Webmarks and a remoteStorage client use the same bookmarks', async ({ page, browser, request }) => {
+  test.skip(!process.env.HOSTED_RS_TOKEN, 'Requires the hosted storage trial.');
+  test.setTimeout(120_000);
+  const dav = base + '/remote.php/dav/files/alice/remoteStorage/bookmarks/archive/';
+  const headers = { Authorization: 'Bearer ' + process.env.HOSTED_RS_TOKEN };
+  const id = url => createHash('md5').update(url).digest('hex');
+  const context = 'http://remotestorage.io/spec/modules/bookmarks/archive-bookmark';
+  await signIn(page, 'alice');
+  const webmarks = await open(page, 'Webmarks');
+  await expect(page.locator('iframe[title="Webmarks"]')).toHaveAttribute('sandbox', 'allow-scripts');
+  expect(await webmarks.locator('html').evaluate(() => window.origin)).toBe('null');
+  await expect(webmarks.locator('#remotestorage-connect, .rs-widget')).toHaveCount(0);
+
+  const url = 'https://example.org/from-nextcloud';
+  const title = 'Saved from embedded Webmarks';
+  await webmarks.locator('#nav-new a').click();
+  await webmarks.locator('#title').fill(title);
+  await webmarks.locator('#url').fill(url);
+  await webmarks.locator('#tags').fill('reading, interoperability');
+  await webmarks.locator('#bookmark-new button[type="submit"]').click();
+  await expect(webmarks.locator('#bookmark-saved')).toBeVisible();
+  const saved = await request.get(dav + id(url), { headers });
+  expect(saved.ok()).toBe(true);
+  expect(await saved.json()).toMatchObject({
+    '@context': context, id: id(url), url, title, tags: ['reading', 'interoperability'],
+  });
+
+  const incomingUrl = 'https://example.org/from-remote-storage';
+  const incomingTitle = 'Saved by an external remoteStorage client';
+  const incoming = await request.put(dav + id(incomingUrl), {
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    data: {
+      '@context': context, id: id(incomingUrl), url: incomingUrl, title: incomingTitle,
+      createdAt: new Date().toISOString(), tags: ['external'],
+    },
+  });
+  expect(incoming.ok()).toBe(true);
+  await page.reload();
+  await open(page, 'Webmarks');
+  const bookmark = webmarks.getByRole('link', { name: incomingTitle, exact: true });
+  await expect(bookmark).toHaveAttribute('href', incomingUrl);
+  await expect(webmarks.getByRole('link', { name: title, exact: true })).toBeVisible();
+
+  const bob = await browser.newPage();
+  try {
+    await signIn(bob, 'bob');
+    const bobWebmarks = await open(bob, 'Webmarks');
+    await expect(bobWebmarks.getByRole('link', { name: title, exact: true })).toHaveCount(0);
+    await expect(bobWebmarks.getByRole('link', { name: incomingTitle, exact: true })).toHaveCount(0);
+  } finally {
+    await bob.close();
+  }
+
+  const item = webmarks.locator('.bookmark').filter({ hasText: incomingTitle });
+  await item.locator('.actions a').click();
+  await webmarks.locator('#bookmark-edit .button-danger').click();
+  await webmarks.getByRole('button', { name: 'Delete bookmark', exact: true }).click();
+  await expect(webmarks.locator('#bookmark-saved')).toBeVisible();
+  expect((await request.get(dav + id(incomingUrl), { headers })).status()).toBe(404);
 });
 
 test('Sharesome requires confirmation, then a public link can be opened and revoked', async ({ page, browser }) => {

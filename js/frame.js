@@ -103,6 +103,9 @@ window.addEventListener('message', async function start(event) {
 
   if (app === 'webmarks') {
     store.ui = { openExternal: url => request('open-external', { url }) };
+    store.remoteStorage = {
+      request: ({ method, path, body }) => request('hosted-storage', { method, path, body }),
+    };
   } else if (app === 'sharesome' || app === 'inbox-rs') {
     store.ui = { pickFile: () => request('pick-file') };
     if (app === 'sharesome') store.ui.share = subject => request('share-file', { subject });
