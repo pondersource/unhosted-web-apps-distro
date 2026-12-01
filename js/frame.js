@@ -101,7 +101,9 @@ window.addEventListener('message', async function start(event) {
     },
   };
 
-  if (app === 'sharesome' || app === 'inbox-rs') {
+  if (app === 'webmarks') {
+    store.ui = { openExternal: url => request('open-external', { url }) };
+  } else if (app === 'sharesome' || app === 'inbox-rs') {
     store.ui = { pickFile: () => request('pick-file') };
     if (app === 'sharesome') store.ui.share = subject => request('share-file', { subject });
     if (app === 'inbox-rs') store.ui.openResource = subject => request('open-file', { subject });

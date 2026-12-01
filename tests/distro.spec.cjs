@@ -26,14 +26,22 @@ async function open(page, name) {
 test('all 11 bundled apps open, and notes stay with the signed-in user', async ({ page, browser }) => {
   test.setTimeout(120_000);
   await signIn(page, 'alice');
-  const apps = await page.locator('button[data-app-id]').allTextContents();
+  const apps = await page.locator('button[data-app-id]').evaluateAll(buttons =>
+    buttons.map(button => button.getAttribute('aria-label')),
+  );
   expect(apps).toHaveLength(11);
-  expect(apps.map(name => name.trim())).not.toContain('Todonna');
-  expect(apps.map(name => name.trim())).not.toContain('Hyperdraft');
+  expect(apps).not.toContain('Todonna');
+  expect(apps).not.toContain('Hyperdraft');
   for (const name of apps) {
-    const app = await open(page, name.trim());
+    const app = await open(page, name);
     await expect(app.locator('#root > *').first()).toBeAttached();
   }
+  const lastApp = page.getByRole('button', { name: apps.at(-1), exact: true });
+  await expect(lastApp).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'All apps', exact: true }).click();
+  await expect(page.locator('#unhosted-frame iframe')).toHaveCount(0);
+  await expect(lastApp).toBeFocused();
+  await expect(lastApp).toHaveAttribute('aria-pressed', 'false');
 
   const litewrite = await open(page, 'Litewrite');
   const note = 'A private note from Alice';
@@ -48,6 +56,102 @@ test('all 11 bundled apps open, and notes stay with the signed-in user', async (
   const bobLitewrite = await open(bob, 'Litewrite');
   await expect(bobLitewrite.locator('#editor')).not.toHaveValue(note);
   await bob.close();
+});
+
+test('the full Focus app saves and completes a task in the signed-in account', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await signIn(page, 'alice');
+  const taskName = 'Plan the next release';
+  const focus = await open(page, 'Focus');
+  const frame = page.locator('iframe[title="Focus"]');
+  await expect(frame).toHaveAttribute('sandbox', 'allow-scripts');
+  expect(await focus.locator('html').evaluate(() => window.origin)).toBe('null');
+  await expect(focus.getByText('Add your first task to the current drive.')).toBeVisible();
+  await focus.getByRole('textbox', { name: 'Task name', exact: true }).fill(taskName);
+  await focus.getByRole('button', { name: 'Continue', exact: true }).click();
+  const task = focus.getByRole('checkbox', { name: taskName });
+  await expect(task).toBeVisible();
+
+  await page.reload();
+  await open(page, 'Focus');
+  await expect(task).toBeVisible();
+  await task.check();
+  await expect(task).toBeHidden();
+
+  await page.reload();
+  await open(page, 'Focus');
+  await focus.getByRole('button', { name: 'Show completed', exact: true }).click();
+  await expect(task).toBeChecked();
+
+  const bob = await browser.newPage();
+  await signIn(bob, 'bob');
+  const bobFocus = await open(bob, 'Focus');
+  await expect(bobFocus.getByText('Add your first task to the current drive.')).toBeVisible();
+  await bob.close();
+});
+
+test('Focus preserves tasks from the previous bundle', async ({ page }) => {
+  test.setTimeout(90_000);
+  await signIn(page, 'bob');
+  const taskName = 'Keep a task from the previous bundle';
+  const seeded = await page.evaluate(async name => {
+    const core = 'https://atomicdata.dev/properties/';
+    const response = await fetch(OC.generateUrl('/apps/unhosted_web_apps/storage/focus'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', requesttoken: OC.requestToken },
+      body: JSON.stringify({
+        operation: 'create',
+        props: {
+          [core + 'name']: name,
+          [core + 'description']: 'focus-task/v1:' + JSON.stringify({
+            workspace: 'Personal', list: 'Editorial', due: '', notes: 'Saved with the old bundle.', done: false,
+          }),
+        },
+      }),
+    });
+    return response.ok;
+  }, taskName);
+  expect(seeded).toBe(true);
+
+  const focus = await open(page, 'Focus');
+  async function openMigratedList() {
+    const toggleLists = focus.getByRole('button', { name: /^(Show|Hide) lists$/ });
+    await expect(toggleLists).toBeVisible();
+    if (await toggleLists.getAttribute('aria-label') === 'Show lists') await toggleLists.click();
+    await focus.getByRole('link', { name: 'Editorial', exact: true }).click();
+  }
+
+  await openMigratedList();
+  const task = focus.getByRole('checkbox', { name: taskName });
+  await expect(task).toBeVisible();
+  await page.reload();
+  await open(page, 'Focus');
+  await openMigratedList();
+  await expect(task).toHaveCount(1);
+});
+
+test('Webmarks saves through Nextcloud and shows the destination before opening a link', async ({ page }) => {
+  test.setTimeout(90_000);
+  await signIn(page, 'alice');
+  const title = 'Read the release notes';
+  const url = 'https://example.org/release-notes';
+  const webmarks = await open(page, 'Webmarks');
+  await webmarks.locator('#nav-new a').click();
+  await webmarks.locator('#title').fill(title);
+  await webmarks.locator('#url').fill(url);
+  await webmarks.locator('#tags').fill('reading, release');
+  await webmarks.locator('#bookmark-new button[type="submit"]').click();
+  await expect(webmarks.locator('#bookmark-saved')).toBeVisible();
+  await page.reload();
+  await open(page, 'Webmarks');
+
+  const bookmark = webmarks.getByRole('link', { name: title, exact: true });
+  await expect(bookmark).toHaveAttribute('href', url);
+  await bookmark.click();
+  const dialog = page.getByRole('dialog', { name: 'Open bookmark' });
+  await expect(dialog.getByRole('link', { name: url })).toHaveAttribute('target', '_blank');
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
 });
 
 test('Sharesome requires confirmation, then a public link can be opened and revoked', async ({ page, browser }) => {

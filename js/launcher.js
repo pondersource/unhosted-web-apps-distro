@@ -4,6 +4,8 @@
   const launcher = document.getElementById('unhosted-web-apps');
   const container = document.getElementById('unhosted-frame');
   const status = document.getElementById('unhosted-status');
+  const back = document.getElementById('unhosted-back');
+  const initialStatus = status.textContent;
   const appId = 'unhosted_web_apps';
   const storageOperations = new Set(['list', 'create', 'save', 'destroy']);
   let active;
@@ -52,6 +54,7 @@
       const body = document.createElement('div');
       const error = document.createElement('p');
       heading.textContent = title;
+      panel.setAttribute('aria-label', title);
       error.setAttribute('role', 'status');
       let result;
       function button(label, action) {
@@ -146,6 +149,21 @@
   async function dispatch(app, message, allowedFiles) {
     const { operation, subject } = message;
     if (storageOperations.has(operation)) return storage(app, message);
+    if (app === 'webmarks' && operation === 'open-external') {
+      if (typeof message.url !== 'string') throw new Error('Invalid bookmark URL.');
+      const url = new URL(message.url);
+      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+        throw new Error('Invalid bookmark URL.');
+      }
+      return dialog('Open bookmark', async ({ body }) => {
+        const link = document.createElement('a');
+        link.href = url.href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = url.href;
+        body.append(link);
+      });
+    }
     if (operation === 'pick-file' && (app === 'sharesome' || app === 'inbox-rs' || app === 'inspektor')) {
       const chosen = await chooseFile(app === 'inspektor', app === 'sharesome');
       if (chosen) {
@@ -186,15 +204,29 @@
     throw new Error('Unsupported file operation.');
   }
 
-  async function open(button) {
+  function showStatus(message, failed = false) {
+    status.textContent = message;
+    status.dataset.state = failed ? 'error' : '';
+  }
+
+  function closeApp() {
     active?.port?.close();
-    const current = {};
+    active?.button.setAttribute('aria-pressed', 'false');
+    active = undefined;
+    container.replaceChildren();
+  }
+
+  async function open(button) {
+    closeApp();
+    const current = { button };
     const allowedFiles = new Set();
     active = current;
-    container.replaceChildren();
+    button.setAttribute('aria-pressed', 'true');
+    launcher.dataset.open = '';
+    back.hidden = false;
     const app = button.dataset.appId;
-    const name = button.textContent.trim();
-    status.textContent = 'Opening ' + name + '…';
+    const name = button.getAttribute('aria-label');
+    showStatus('Opening ' + name + '…');
 
     try {
       const path = app + '-' + button.dataset.version + '.js';
@@ -218,11 +250,11 @@
         port1.onmessage = async ({ data }) => {
           if (active !== current || !data) return;
           if (data.ready) {
-            status.textContent = name + ' is open.';
+            showStatus(name + ' is open.');
             return;
           }
           if (data.startupError) {
-            status.textContent = 'Could not open ' + name + '.';
+            showStatus('Could not open ' + name + '.', true);
             return;
           }
           if (!Number.isSafeInteger(data.id)) return;
@@ -237,9 +269,18 @@
       }, { once: true });
       container.append(frame);
     } catch (error) {
-      if (active === current) status.textContent = 'Could not open ' + name + '. ' + error.message;
+      if (active === current) showStatus('Could not open ' + name + '. ' + error.message, true);
     }
   }
+
+  back.addEventListener('click', () => {
+    const button = active?.button;
+    closeApp();
+    delete launcher.dataset.open;
+    back.hidden = true;
+    showStatus(initialStatus);
+    button?.focus();
+  });
 
   launcher.querySelectorAll('button[data-app-id]:enabled').forEach(button => {
     button.addEventListener('click', () => void open(button));

@@ -5,15 +5,17 @@
     "version": "0.1.1",
     "integrity": "sha384-yzJxERnpbjNu82mfh1/8VtzdwbhRWaFHgkUAuUdqw2QcEdHFI0qcX2KhbyiackCx",
     "source": "https://litewrite.pondersource.com/atomic/litewrite-0.1.1.js",
-    "enabled": true
+    "enabled": true,
+    "description": "Write and organize plain-text notes."
   },
   {
     "id": "webmarks",
     "name": "Webmarks",
-    "version": "0.1.0",
-    "integrity": "sha384-U5NNkoPeluVn3MIf9lwdCOlHjjVYaHzw6gf/h19P6zlR4MIU3oqrYVjSJMW3WvZS",
-    "source": "https://webmarks.pondersource.com/atomic/webmarks-0.1.0.js",
-    "enabled": true
+    "version": "0.2.0",
+    "integrity": "sha384-F0m7BkAOzqEAsHW6BQg2qjCFbQcJFa5u5lOyP9xsdw1Sn8aJ5BGcGdkAd+Sd9y7J",
+    "source": "https://raw.githubusercontent.com/pondersource/webmarks/8b60effd18cae684b7d7a4ee57f312377af53c09/atomic/webmarks-0.2.0.js",
+    "enabled": true,
+    "description": "Save links and find them by tag."
   },
   {
     "id": "sharesome",
@@ -21,7 +23,8 @@
     "version": "0.1.0",
     "integrity": "sha384-fPnJMZe0ZZcMNlRx81nLoa5wu22CnRHFjD62Nk6ytYQsvAatF8AFwgt88OEWEIZM",
     "source": "https://sharesome.pondersource.com/atomic/sharesome-0.1.0.js",
-    "enabled": true
+    "enabled": true,
+    "description": "Share a Nextcloud file with a public link."
   },
   {
     "id": "umai",
@@ -29,7 +32,8 @@
     "version": "0.1.0",
     "integrity": "sha384-wIuR8grtdYLSW/hX+AmDSp1YQLEOXnvh7AVDD45tC7LR34Gw/i8Cf8xsnOPn0XWO",
     "source": "https://umai.pondersource.com/atomic/umai-0.1.0.js",
-    "enabled": true
+    "enabled": true,
+    "description": "Keep recipes and adjust serving sizes."
   },
   {
     "id": "inspektor",
@@ -37,7 +41,8 @@
     "version": "0.1.0",
     "integrity": "sha384-xNqMjrCc/9Pu9yT7PCYXPfUxCWIJhZMgyQnEEtdKmuZvT+pSy+iKk7NeyKvNwmyr",
     "source": "https://inspektor.pondersource.com/atomic/inspektor-0.1.0.js",
-    "enabled": true
+    "enabled": true,
+    "description": "Browse and inspect Nextcloud files and folders."
   },
   {
     "id": "media-kraken",
@@ -45,15 +50,17 @@
     "version": "0.1.0",
     "integrity": "sha384-xQCSkBhViLiUjdJYb0xhrCYWwIb1R/a8bZNQb8orHHG0kWeN9wRhz/y+AxV5AN4R",
     "source": "https://media-kraken.pondersource.com/atomic/media-kraken-0.1.0.js",
-    "enabled": true
+    "enabled": true,
+    "description": "Keep a movie watchlist and track what you’ve seen."
   },
   {
     "id": "focus",
     "name": "Focus",
-    "version": "0.1.0",
-    "integrity": "sha384-QO193AeZfL6pkWMmBodrk84c5PoHY2ogGcL/M0ZNnRNNBwwj0waWfpPRfBKT23ta",
-    "source": "https://focus.pondersource.com/atomic/focus-0.1.0.js",
-    "enabled": true
+    "version": "0.2.0",
+    "integrity": "sha384-go3IoNTCsBziQWXsJjbi5xzE5YNQnl1REBeiVNtJvkPJCn1e0X4ym/P4cncUd5Uu",
+    "source": "https://raw.githubusercontent.com/pondersource/solid-focus/e67e008283ce62338472cdea4f29a590989107e5/atomic/focus-0.2.0.js",
+    "enabled": true,
+    "description": "Organize tasks into workspaces and lists."
   },
   {
     "id": "inbox-rs",
@@ -61,7 +68,8 @@
     "version": "0.1.0",
     "integrity": "sha384-TRuLu4c1y7je3BlJ1QW5RaM7Cc6OTBUEkbyfZgxBNlnznTvKRa4VCEzkVXwLBIOL",
     "source": "https://inbox-rs.pondersource.com/atomic/inbox-rs-0.1.0.js",
-    "enabled": true
+    "enabled": true,
+    "description": "Collect links, notes, and Nextcloud files."
   },
   {
     "id": "savr",
@@ -69,7 +77,8 @@
     "version": "0.1.0",
     "integrity": "sha384-KEfRiwRqVSRBeGK1ZupETAQOg0swo7G/7H+8U4eOsGToQ4l0HJNtJlRx7m1fh3XZ",
     "source": "https://savr.pondersource.com/atomic/savr-0.1.0.js",
-    "enabled": true
+    "enabled": true,
+    "description": "Save links and article text to read later."
   },
   {
     "id": "marco",
@@ -77,7 +86,8 @@
     "version": "0.1.0",
     "integrity": "sha384-Y4RtK/b0O9t+kaCCfjHRp09uw0kQ6/yEbhPkVS9yBDFlTSxD88I/p/5Sj34Ha3QB",
     "source": "https://marco.pondersource.com/atomic/marco-0.1.0.js",
-    "enabled": true
+    "enabled": true,
+    "description": "Save places and browse them on a map."
   },
   {
     "id": "solid-memo",
@@ -85,6 +95,7 @@
     "version": "0.1.0",
     "integrity": "sha384-vraMYo0MbHYwilf15iQuFBdk4j970ygy8f2LKEkJJAat74mTLUUoQJFVcZzvez9+",
     "source": "https://raw.githubusercontent.com/pondersource/solid-memo/8307f53dd394dfc64e1a3eaa8f790f44f3e3bc2f/atomic/solid-memo-0.1.0.js",
-    "enabled": true
+    "enabled": true,
+    "description": "Create flashcards and review them on a schedule."
   }
 ]
