@@ -54,6 +54,7 @@
       const body = document.createElement('div');
       const error = document.createElement('p');
       heading.textContent = title;
+      panel.setAttribute('aria-label', title);
       error.setAttribute('role', 'status');
       let result;
       function button(label, action) {
@@ -148,6 +149,21 @@
   async function dispatch(app, message, allowedFiles) {
     const { operation, subject } = message;
     if (storageOperations.has(operation)) return storage(app, message);
+    if (app === 'webmarks' && operation === 'open-external') {
+      if (typeof message.url !== 'string') throw new Error('Invalid bookmark URL.');
+      const url = new URL(message.url);
+      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+        throw new Error('Invalid bookmark URL.');
+      }
+      return dialog('Open bookmark', async ({ body }) => {
+        const link = document.createElement('a');
+        link.href = url.href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = url.href;
+        body.append(link);
+      });
+    }
     if (operation === 'pick-file' && (app === 'sharesome' || app === 'inbox-rs' || app === 'inspektor')) {
       const chosen = await chooseFile(app === 'inspektor', app === 'sharesome');
       if (chosen) {

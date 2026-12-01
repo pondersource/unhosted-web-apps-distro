@@ -8,7 +8,7 @@ The [redistribution inventory](LICENSING.md) lists the terms, source revisions a
 
 ## Prototype
 
-The package contains eleven pinned app bundles. Litewrite and Focus use their original interfaces and save to the current Nextcloud account through the launcher bridge. Focus imports tasks created with the earlier bundle. Todonna awaits confirmation of its redistribution terms. Hyperdraft remains available independently on Ponder Source and Atomic. Sharesome uses Nextcloud public file links. Inspektor navigates Nextcloud Files metadata. Inbox RS can attach files picked from Nextcloud. Data made in the Atomic catalog apps lives in Atomic and is independent of this installation.
+The package contains eleven pinned app bundles. Litewrite, Focus, and Webmarks use their original interfaces and save to the current Nextcloud account through the launcher bridge. Focus imports tasks created with the earlier bundle, and Webmarks reads existing bookmarks directly. Todonna awaits confirmation of its redistribution terms. Hyperdraft remains available independently on Ponder Source and Atomic. Sharesome uses Nextcloud public file links. Inspektor navigates Nextcloud Files metadata. Inbox RS can attach files picked from Nextcloud. Data made in the Atomic catalog apps lives in Atomic and is independent of this installation.
 
 ## Build and install on a test instance
 

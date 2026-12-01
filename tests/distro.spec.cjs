@@ -130,6 +130,30 @@ test('Focus preserves tasks from the previous bundle', async ({ page }) => {
   await expect(task).toHaveCount(1);
 });
 
+test('Webmarks saves through Nextcloud and shows the destination before opening a link', async ({ page }) => {
+  test.setTimeout(90_000);
+  await signIn(page, 'alice');
+  const title = 'Read the release notes';
+  const url = 'https://example.org/release-notes';
+  const webmarks = await open(page, 'Webmarks');
+  await webmarks.locator('#nav-new a').click();
+  await webmarks.locator('#title').fill(title);
+  await webmarks.locator('#url').fill(url);
+  await webmarks.locator('#tags').fill('reading, release');
+  await webmarks.locator('#bookmark-new button[type="submit"]').click();
+  await expect(webmarks.locator('#bookmark-saved')).toBeVisible();
+  await page.reload();
+  await open(page, 'Webmarks');
+
+  const bookmark = webmarks.getByRole('link', { name: title, exact: true });
+  await expect(bookmark).toHaveAttribute('href', url);
+  await bookmark.click();
+  const dialog = page.getByRole('dialog', { name: 'Open bookmark' });
+  await expect(dialog.getByRole('link', { name: url })).toHaveAttribute('target', '_blank');
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+});
+
 test('Sharesome requires confirmation, then a public link can be opened and revoked', async ({ page, browser }) => {
   test.setTimeout(90_000);
   await signIn(page, 'alice');
