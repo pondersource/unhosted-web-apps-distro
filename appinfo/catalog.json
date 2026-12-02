@@ -29,9 +29,9 @@
   {
     "id": "umai",
     "name": "Umai",
-    "version": "0.1.0",
-    "integrity": "sha384-wIuR8grtdYLSW/hX+AmDSp1YQLEOXnvh7AVDD45tC7LR34Gw/i8Cf8xsnOPn0XWO",
-    "source": "https://umai.pondersource.com/atomic/umai-0.1.0.js",
+    "version": "0.1.1",
+    "integrity": "sha384-pBZBd62qRYj1M14YGAIgCSOywGkMz9fshb5r4W9xhVfes28Am95JE3yIIFa+45P8",
+    "source": "https://raw.githubusercontent.com/pondersource/umai/66e0e9c9d4e00d945b726eaabb29fad4f5ed7b36/atomic/umai-0.1.1.js",
     "enabled": true,
     "description": "Keep recipes and adjust serving sizes."
   },
@@ -47,9 +47,9 @@
   {
     "id": "media-kraken",
     "name": "Media Kraken",
-    "version": "0.1.0",
-    "integrity": "sha384-xQCSkBhViLiUjdJYb0xhrCYWwIb1R/a8bZNQb8orHHG0kWeN9wRhz/y+AxV5AN4R",
-    "source": "https://media-kraken.pondersource.com/atomic/media-kraken-0.1.0.js",
+    "version": "0.1.1",
+    "integrity": "sha384-A8JwUnbvOYB5QXCI6weEENSUE/l6kyw8kj1VxRUNhGerXm4Xx3ck9la6t3Qo73Fd",
+    "source": "https://raw.githubusercontent.com/pondersource/media-kraken/6590e72b437d61d8f4523d369ff31c4d0e53e015/atomic/media-kraken-0.1.1.js",
     "enabled": true,
     "description": "Keep a movie watchlist and track what you’ve seen."
   },
@@ -65,36 +65,36 @@
   {
     "id": "inbox-rs",
     "name": "Inbox RS",
-    "version": "0.1.0",
-    "integrity": "sha384-TRuLu4c1y7je3BlJ1QW5RaM7Cc6OTBUEkbyfZgxBNlnznTvKRa4VCEzkVXwLBIOL",
-    "source": "https://inbox-rs.pondersource.com/atomic/inbox-rs-0.1.0.js",
+    "version": "0.1.1",
+    "integrity": "sha384-8RfJF7NcXzUVk4lBXFuQfKbSKvj/GyPoE+pyR3sJHJfTLB30IqWUa3f/gMw6AyUD",
+    "source": "https://raw.githubusercontent.com/pondersource/inbox-rs/76280cb88c28bfd6a771190ae8bc7ae924bddd83/atomic/inbox-rs-0.1.1.js",
     "enabled": true,
     "description": "Collect links, notes, and Nextcloud files."
   },
   {
     "id": "savr",
     "name": "Savr",
-    "version": "0.1.0",
-    "integrity": "sha384-KEfRiwRqVSRBeGK1ZupETAQOg0swo7G/7H+8U4eOsGToQ4l0HJNtJlRx7m1fh3XZ",
-    "source": "https://savr.pondersource.com/atomic/savr-0.1.0.js",
+    "version": "0.1.1",
+    "integrity": "sha384-ye3avbRRnJ41o2GDgjoObckx6DTDSPW0IIr9FTv8SdBl+7LW81ub9ZGzAAP1nruz",
+    "source": "https://raw.githubusercontent.com/pondersource/savr/eae74f2662953086e15aaedf08b0c626a1053f3c/atomic/savr-0.1.1.js",
     "enabled": true,
     "description": "Save links and article text to read later."
   },
   {
     "id": "marco",
     "name": "Marco",
-    "version": "0.1.0",
-    "integrity": "sha384-Y4RtK/b0O9t+kaCCfjHRp09uw0kQ6/yEbhPkVS9yBDFlTSxD88I/p/5Sj34Ha3QB",
-    "source": "https://marco.pondersource.com/atomic/marco-0.1.0.js",
+    "version": "0.1.1",
+    "integrity": "sha384-uByv9fJqE8DbNwFOPFwaTzT2WC13BJDD5YDu1pCZLzx9JqxM++BpYIWl0q19Fa8c",
+    "source": "https://raw.githubusercontent.com/pondersource/marco/5bab4fea278719d55771251606d682e63f5ea70d/atomic/marco-0.1.1.js",
     "enabled": true,
     "description": "Save places and browse them on a map."
   },
   {
     "id": "solid-memo",
     "name": "Solid Memo",
-    "version": "0.1.0",
-    "integrity": "sha384-vraMYo0MbHYwilf15iQuFBdk4j970ygy8f2LKEkJJAat74mTLUUoQJFVcZzvez9+",
-    "source": "https://raw.githubusercontent.com/pondersource/solid-memo/8307f53dd394dfc64e1a3eaa8f790f44f3e3bc2f/atomic/solid-memo-0.1.0.js",
+    "version": "0.1.1",
+    "integrity": "sha384-PwOdsrIRuFzTUYEppl4rSadlJNED01eYQhW5R8JuxmfysqXMl/0fwALopo2ahSqg",
+    "source": "https://raw.githubusercontent.com/pondersource/solid-memo/2498d5b1eb730d31a834720b6eb9947546db7133/atomic/solid-memo-0.1.1.js",
     "enabled": true,
     "description": "Create flashcards and review them on a schedule."
   }
