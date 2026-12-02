@@ -7,26 +7,9 @@
   const back = document.getElementById('unhosted-back');
   const initialStatus = status.textContent;
   const appId = 'unhosted_web_apps';
-  const storageOperations = new Set(['list', 'create', 'save', 'destroy']);
   let active;
 
-  async function storage(app, message) {
-    const { operation, key, props } = message;
-    const response = await fetch(OC.generateUrl('/apps/' + appId + '/storage/' + app), {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: {
-        'Content-Type': 'application/json',
-        requesttoken: OC.requestToken,
-      },
-      body: JSON.stringify({ operation, id: key, props }),
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Nextcloud storage is unavailable.');
-    return data.result;
-  }
-
-  async function hostedStorage(app, { method, path, body }) {
+  async function hostedStorage(app, payload) {
     const response = await fetch(OC.generateUrl('/apps/' + appId + '/hosted-storage/' + app), {
       method: 'POST',
       credentials: 'same-origin',
@@ -34,7 +17,7 @@
         'Content-Type': 'application/json',
         requesttoken: OC.requestToken,
       },
-      body: JSON.stringify({ method, path, body }),
+      body: JSON.stringify(payload),
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'Nextcloud storage is unavailable.');
@@ -163,8 +146,10 @@
 
   async function dispatch(app, message, allowedFiles) {
     const { operation, subject } = message;
-    if (storageOperations.has(operation)) return storage(app, message);
-    if (app === 'webmarks' && operation === 'hosted-storage') return hostedStorage(app, message);
+    if (operation === 'hosted-storage') {
+      const { method, path, body, includeBodies, mode } = message;
+      return hostedStorage(app, { method, path, body, includeBodies, mode });
+    }
     if (app === 'webmarks' && operation === 'open-external') {
       if (typeof message.url !== 'string') throw new Error('Invalid bookmark URL.');
       const url = new URL(message.url);
@@ -184,13 +169,14 @@
       const chosen = await chooseFile(app === 'inspektor', app === 'sharesome');
       if (chosen) {
         allowedFiles.add(chosen);
-        if (app !== 'inspektor') await storage(app, { operation: 'grant-file', key: chosen });
+        if (app !== 'inspektor') await hostedStorage(app, { fileGrant: 'grant', subject: chosen });
       }
       return chosen;
     }
     if (app === 'sharesome' || app === 'inbox-rs') {
-      if (!allowedFiles.has(subject) && !await storage(app, { operation: 'check-file', key: subject })) {
-        throw new Error('Choose this file first.');
+      if (!allowedFiles.has(subject)) {
+        const { granted } = await hostedStorage(app, { fileGrant: 'check', subject });
+        if (!granted) throw new Error('Choose this file first.');
       }
     } else if (app !== 'inspektor' || !allowedFiles.has(subject)) {
       throw new Error('Choose this file first.');

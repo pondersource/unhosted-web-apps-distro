@@ -10,11 +10,11 @@ The [redistribution inventory](LICENSING.md) lists the terms, source revisions a
 
 The package contains eleven pinned app bundles. Litewrite, Focus, and Webmarks use their original interfaces and save to the current Nextcloud account through the launcher bridge. Focus imports tasks created with the earlier bundle. Todonna awaits confirmation of its redistribution terms. Hyperdraft remains available independently on Ponder Source and Atomic. Sharesome uses Nextcloud public file links. Inspektor navigates Nextcloud Files metadata. Inbox RS can attach files picked from Nextcloud. Data made in the Atomic catalog apps lives in Atomic and is independent of this installation.
 
-## Webmarks storage
+## App storage
 
-The launcher provides an rs.js backend through its private iframe channel. Webmarks uses the signed-in Nextcloud session and saves bookmark documents as ordinary Nextcloud files under `remoteStorage/bookmarks/archive/`. The launcher includes the backend and works with Nextcloud’s built-in file storage. The standalone Webmarks site uses the remoteStorage server selected there.
+The launcher uses the signed-in Nextcloud session to provide a shared PHP storage backend through its private iframe channel. Webmarks uses rs.js and saves documents under `remoteStorage/bookmarks/archive/`. Apps using the launcher's record interface store their records under `remoteStorage/<app>/records/` through the same backend. The standalone Webmarks site uses the remoteStorage server selected there. Sharesome, Inbox RS and Inspektor also use Nextcloud’s file picker and file actions for user-selected files.
 
-On the first launch, the launcher copies bookmarks from its earlier app-data format. When a bookmark file for the same URL already exists, that file takes precedence. The earlier records remain in app data.
+On the first storage request for each app, the launcher copies records saved by earlier bundles. It preserves their IDs and keeps the original copies in application data. Webmarks converts its earlier records to its native bookmark format. An existing bookmark file for the same URL takes precedence.
 
 ## Build and install on a test instance
 
@@ -22,6 +22,6 @@ Run `node scripts/package.mjs` with Node.js 20 or newer. The build fetches the p
 
 Copy `dist/unhosted_web_apps` into your test server's custom apps directory, enable it with `occ app:enable unhosted_web_apps`, then open **Unhosted Web Apps** as a regular user.
 
-Each sandbox has a private message channel with the launcher. The storage controller accepts requests under Nextcloud's authenticated session and CSRF validation. It keeps rows for the other bundled apps in application data by user and app. This prototype requires an HTTPS Nextcloud instance for browser integrity checks and proper session handling.
+Each sandbox has a private message channel with the launcher. The storage controller accepts requests under Nextcloud's authenticated session and CSRF validation. This prototype requires an HTTPS Nextcloud instance for browser integrity checks and proper session handling.
 
 Before App Store distribution, verify the supported Nextcloud versions on real instances, complete the upstream license and attribution review, then sign the release archive with the Nextcloud App Store certificate.

@@ -34,6 +34,8 @@ jobs:
           docker exec -u www-data nextcloud php occ app:disable firstrunwizard
           docker exec -u www-data -e OC_PASS=local-nextcloud-user nextcloud php occ user:add --password-from-env alice
           docker exec -u www-data -e OC_PASS=local-nextcloud-user nextcloud php occ user:add --password-from-env bob
+          docker exec -u www-data -e OC_PASS=local-nextcloud-user nextcloud php occ user:add --password-from-env carol
+          docker exec -i -u www-data nextcloud php < tests/seed-legacy.php
       - run: npm install --no-save @playwright/test@1.61.1
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test tests/distro.spec.cjs
