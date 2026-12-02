@@ -8,6 +8,8 @@ window.addEventListener('message', async function start(event) {
   const port = event.ports[0];
   const table = 'urn:unhosted:' + app + ':table';
   const rowClass = 'urn:unhosted:' + app + ':row';
+  const category = app === 'webmarks' ? 'bookmarks' : app;
+  const records = '/' + category + '/records/';
   const root = document.querySelector('#root');
 
   let next = 0;
@@ -33,21 +35,36 @@ window.addEventListener('message', async function start(event) {
     });
   }
 
-  function connectRemoteStorage(RemoteStorage, modules, category) {
-    const storage = new RemoteStorage({
+  function storage(method, path, options = {}) {
+    return request('hosted-storage', { method, path, ...options });
+  }
+
+  async function listRows() {
+    const result = await storage('GET', records, { includeBodies: true });
+    return result.body ?? [];
+  }
+
+  async function writeRow(id, props, mode) {
+    const result = await storage('PUT', records + id, { body: JSON.stringify(props), mode });
+    if (result.statusCode === 404) throw new Error('This item no longer exists.');
+    return resource({ id, props });
+  }
+
+  function connectRemoteStorage(RemoteStorage, modules) {
+    const remoteStorage = new RemoteStorage({
       cache: false,
       disableFeatures: ['Authorize', 'Discover', 'Dropbox', 'GoogleDrive'],
       modules,
     });
     const send = async (method, path, body) => {
-      const result = await request('hosted-storage', { method, path, body });
+      const result = await storage(method, path, { body });
       if (![200, 201, 404].includes(result.statusCode) || (result.statusCode === 404 && method === 'PUT')) {
         throw new Error('Nextcloud could not complete the storage request.');
       }
       return result;
     };
     // Install the host transport before rs.js binds the backend methods at startup.
-    Object.assign(storage.remote, {
+    Object.assign(remoteStorage.remote, {
       connected: true,
       userAddress: 'Nextcloud',
       get: path => send('GET', path),
@@ -55,8 +72,8 @@ window.addEventListener('message', async function start(event) {
       delete: path => send('DELETE', path),
       getItemURL: async () => undefined,
     });
-    storage.access.claim(category, 'rw');
-    return storage;
+    remoteStorage.access.claim(category, 'rw');
+    return remoteStorage;
   }
 
   function resource(row) {
@@ -68,8 +85,8 @@ window.addEventListener('message', async function start(event) {
       get title() { return props[core + 'name']; },
       get: property => props[property],
       set(property, value) { props[property] = value; },
-      save: () => request('save', { key: row.id, props }),
-      destroy: () => request('destroy', { key: row.id }),
+      save: () => writeRow(row.id, props, 'update'),
+      destroy: async () => { await storage('DELETE', records + row.id); },
     };
   }
 
@@ -90,13 +107,14 @@ window.addEventListener('message', async function start(event) {
   }
 
   const store = {
+    remoteStorage: { connect: connectRemoteStorage },
     getData: async () => ({ table, rowClass }),
     async query({ property, value, page = 0, pageSize = 500 }) {
       if (app === 'inspektor' && property === core + 'parent' && isFile(value)) {
         const subjects = (await request('children', { subject: value })).map(file => 'nextcloud-file:' + file.id);
         return subjects.slice(page * pageSize, (page + 1) * pageSize);
       }
-      return (await request('list'))
+      return (await listRows())
         .map(resource)
         .filter(row => row.get(property) === value || (Array.isArray(row.get(property)) && row.get(property).includes(value)))
         .slice(page * pageSize, (page + 1) * pageSize)
@@ -104,7 +122,7 @@ window.addEventListener('message', async function start(event) {
     },
     async getMany(subjects) {
       if (!subjects.some(isFile)) {
-        const rows = new Map((await request('list')).map(row => [row.id, row]));
+        const rows = new Map((await listRows()).map(row => [row.id, row]));
         return subjects.map(subject => resource(rows.get(subject)));
       }
       return Promise.all(subjects.map(async subject => {
@@ -117,21 +135,19 @@ window.addEventListener('message', async function start(event) {
     },
     async getResource(subject) {
       if (isFile(subject)) return fileResource(await request('describe-file', { subject }));
-      const row = resource((await request('list')).find(item => item.id === subject));
-      if (row.error) throw new Error(row.error);
-      return row;
+      const result = await storage('GET', records + subject);
+      if (result.statusCode === 404) throw new Error('This item no longer exists.');
+      return resource({ id: subject, props: JSON.parse(result.body) });
     },
     async newResource({ parent: requestedParent, isA, propVals }) {
       if (requestedParent !== table || !isA?.includes(rowClass)) throw new Error('Invalid app table.');
-      return resource(await request('create', { props: propVals }));
+      const id = crypto.randomUUID().replaceAll('-', '');
+      return writeRow(id, propVals, 'create');
     },
   };
 
   if (app === 'webmarks') {
     store.ui = { openExternal: url => request('open-external', { url }) };
-    store.remoteStorage = {
-      connect: (RemoteStorage, modules) => connectRemoteStorage(RemoteStorage, modules, 'bookmarks'),
-    };
   } else if (app === 'sharesome' || app === 'inbox-rs') {
     store.ui = { pickFile: () => request('pick-file') };
     if (app === 'sharesome') store.ui.share = subject => request('share-file', { subject });

@@ -93,26 +93,8 @@ test('the full Focus app saves and completes a task in the signed-in account', a
 
 test('Focus preserves tasks from the previous bundle', async ({ page }) => {
   test.setTimeout(90_000);
-  await signIn(page, 'bob');
+  await signIn(page, 'carol');
   const taskName = 'Keep a task from the previous bundle';
-  const seeded = await page.evaluate(async name => {
-    const core = 'https://atomicdata.dev/properties/';
-    const response = await fetch(OC.generateUrl('/apps/unhosted_web_apps/storage/focus'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', requesttoken: OC.requestToken },
-      body: JSON.stringify({
-        operation: 'create',
-        props: {
-          [core + 'name']: name,
-          [core + 'description']: 'focus-task/v1:' + JSON.stringify({
-            workspace: 'Personal', list: 'Editorial', due: '', notes: 'Saved with the old bundle.', done: false,
-          }),
-        },
-      }),
-    });
-    return response.ok;
-  }, taskName);
-  expect(seeded).toBe(true);
 
   const focus = await open(page, 'Focus');
   async function openMigratedList() {
@@ -157,39 +139,17 @@ test('Webmarks saves through Nextcloud and shows the destination before opening 
 
 test('Webmarks keeps earlier launcher bookmarks and stores ordinary Nextcloud files', async ({ page, browser, request }) => {
   test.setTimeout(120_000);
-  const files = base + '/remote.php/dav/files/alice/';
+  const files = base + '/remote.php/dav/files/carol/';
   const dav = files + 'remoteStorage/bookmarks/archive/';
-  const headers = { Authorization: 'Basic ' + Buffer.from('alice:local-nextcloud-user').toString('base64') };
+  const headers = { Authorization: 'Basic ' + Buffer.from('carol:local-nextcloud-user').toString('base64') };
   const id = url => createHash('md5').update(url).digest('hex');
   const context = 'http://remotestorage.io/spec/modules/bookmarks/archive-bookmark';
-  await signIn(page, 'alice');
+  await signIn(page, 'carol');
 
   const title = 'Bookmark from the earlier launcher';
   const url = 'https://example.org/older-launcher';
   const existingUrl = 'https://example.org/existing-remote-storage';
   const existingTitle = 'Existing Nextcloud bookmark file';
-  const seeded = await page.evaluate(async rows => {
-    const core = 'https://atomicdata.dev/properties/';
-    for (const [url, title] of rows) {
-      const response = await fetch(OC.generateUrl('/apps/unhosted_web_apps/storage/webmarks'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', requesttoken: OC.requestToken },
-        body: JSON.stringify({
-          operation: 'create',
-          props: {
-            [core + 'name']: title,
-            [core + 'description']: 'webmarks-bookmark/v1:' + JSON.stringify({
-              url, description: 'Earlier launcher data', tags: ['reading'], createdAt: '2026-11-30T12:00:00Z',
-            }),
-          },
-        }),
-      });
-      if (!response.ok) return false;
-    }
-    return true;
-  }, [[url, title], [existingUrl, 'Older title for the same URL']]);
-  expect(seeded).toBe(true);
-
   for (const path of ['remoteStorage', 'remoteStorage/bookmarks', 'remoteStorage/bookmarks/archive']) {
     const folder = await request.fetch(files + path, { method: 'MKCOL', headers });
     expect([201, 405]).toContain(folder.status());
@@ -271,14 +231,23 @@ const deletionCases = [
   ['Solid Memo', [['Front', 'Test study card'], ['Back', 'The answer']], 'Add card', 'Delete card'],
 ];
 
-test('sandboxed delete dialogs support cancel, Escape, and persisted deletion', async ({ page }) => {
+test('sandboxed apps save through the shared backend and confirm deletion', async ({ page }) => {
   test.setTimeout(120_000);
   await signIn(page, 'alice');
   for (const [name, fields, create, remove] of deletionCases) {
     await test.step(name, async () => {
       const app = await open(page, name);
       for (const [label, value] of fields) await app.getByLabel(label, { exact: true }).fill(value);
+      const appId = await page.getByRole('button', { name, exact: true }).getAttribute('data-app-id');
+      const write = page.waitForResponse(response => {
+        if (!response.url().endsWith('/hosted-storage/' + appId)) return false;
+        const request = response.request().postDataJSON();
+        return request.method === 'PUT' && request.mode === 'create';
+      });
       await app.getByRole('button', { name: create, exact: true }).click();
+      const created = await write;
+      expect(await created.json()).toMatchObject({ statusCode: 201 });
+      expect(created.request().postDataJSON().path).toMatch(new RegExp('^/' + appId + '/records/[a-f0-9]{32}$'));
       const item = app.getByRole('heading', { name: fields[0][1], exact: true });
       await expect(item).toBeVisible();
       const removeItem = app.getByRole('button', { name: remove, exact: true });
@@ -293,12 +262,23 @@ test('sandboxed delete dialogs support cancel, Escape, and persisted deletion', 
       await cancel.press('Escape');
       await expect(dialog).toHaveCount(0);
       await expect(item).toBeVisible();
+      const deleted = page.waitForResponse(response => response.url().endsWith('/hosted-storage/' + appId)
+        && response.request().postDataJSON().method === 'DELETE');
       await removeItem.click();
       await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+      expect(await (await deleted).json()).toMatchObject({ statusCode: 200 });
       await expect(item).toHaveCount(0);
       await page.reload();
       await open(page, name);
       await expect(item).toHaveCount(0);
     });
   }
+});
+
+test('Inspektor uses the signed-in Nextcloud file picker and shows folder metadata', async ({ page }) => {
+  await signIn(page, 'alice');
+  const app = await open(page, 'Inspektor');
+  await app.getByRole('button', { name: 'Choose a resource' }).click();
+  await page.getByRole('button', { name: 'Choose this folder' }).click();
+  await expect(app.locator('pre')).toContainText('httpd/unix-directory');
 });
