@@ -261,3 +261,44 @@ test('Sharesome requires confirmation, then a public link can be opened and revo
   expect(revoked.status()).toBe(404);
   await anonymous.close();
 });
+
+const deletionCases = [
+  ['Umai', [['Name', 'Test cookbook recipe']], 'Add recipe', 'Delete recipe'],
+  ['Media Kraken', [['Title', 'Test watchlist movie']], 'Add to Watch later', 'Remove'],
+  ['Inbox RS', [['Title', 'Test inbox note'], ['Note', 'An inbox note']], 'Add to inbox', 'Delete item'],
+  ['Savr', [['Title', 'Test reader article'], ['Article text', 'Some article text']], 'Save to reading list', 'Delete article'],
+  ['Marco', [['Place', 'Test map place'], ['Latitude', '52.1'], ['Longitude', '5.1']], 'Save place', 'Delete place'],
+  ['Solid Memo', [['Front', 'Test study card'], ['Back', 'The answer']], 'Add card', 'Delete card'],
+];
+
+test('sandboxed delete dialogs support cancel, Escape, and persisted deletion', async ({ page }) => {
+  test.setTimeout(120_000);
+  await signIn(page, 'alice');
+  for (const [name, fields, create, remove] of deletionCases) {
+    await test.step(name, async () => {
+      const app = await open(page, name);
+      for (const [label, value] of fields) await app.getByLabel(label, { exact: true }).fill(value);
+      await app.getByRole('button', { name: create, exact: true }).click();
+      const item = app.getByRole('heading', { name: fields[0][1], exact: true });
+      await expect(item).toBeVisible();
+      const removeItem = app.getByRole('button', { name: remove, exact: true });
+      const dialog = app.getByRole('dialog');
+      await removeItem.click();
+      const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true });
+      await expect(cancel).toBeFocused();
+      await cancel.click();
+      await expect(dialog).toHaveCount(0);
+      await expect(item).toBeVisible();
+      await removeItem.click();
+      await cancel.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(item).toBeVisible();
+      await removeItem.click();
+      await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+      await expect(item).toHaveCount(0);
+      await page.reload();
+      await open(page, name);
+      await expect(item).toHaveCount(0);
+    });
+  }
+});
